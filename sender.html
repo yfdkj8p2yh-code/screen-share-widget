@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Screen Share Sender</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#111;color:#fff;font:16px system-ui;display:grid;place-items:center}.panel{width:min(92vw,520px);padding:24px;border:1px solid #333;border-radius:18px;background:#1b1b1b;text-align:center}button{border:0;border-radius:12px;padding:14px 22px;background:#e11d48;color:white;font-weight:700;font-size:16px;cursor:pointer}button:disabled{opacity:.5}#status{color:#bbb;margin:16px 0}small{color:#999}
+</style></head><body><main class="panel"><h2>Screen Share</h2><p id="status">Connecting…</p><button id="start" disabled>Share Chromebook Screen</button><p><small>Keep this tab open while streaming. Choose the screen or window, then press Share.</small></p></main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const params=new URLSearchParams(location.search);const room=(params.get('id')||'stream').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40)||'stream';const peerId='screen-'+room;
+const status=document.getElementById('status'),button=document.getElementById('start');let peer,stream;
+function say(t){status.textContent=t}
+peer=new Peer(peerId,{debug:1});
+peer.on('open',()=>{say('Ready. Open the widget in Streamlabs, then start sharing.');button.disabled=false});
+peer.on('error',e=>{say(e.type==='unavailable-id'?'This sender is already open in another tab. Close the other sender tab and reload.':'Connection issue: '+e.type);});
+peer.on('connection',conn=>{conn.on('open',()=>{if(stream){const call=peer.call(conn.peer,stream);call.on('close',()=>say('Viewer disconnected.'))}else say('Widget connected. Press Share Chromebook Screen.');});});
+button.onclick=async()=>{try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:false});say('Screen is being shared. Keep this tab open.');stream.getVideoTracks()[0].addEventListener('ended',()=>{stream=null;say('Screen sharing stopped.');});peer.connections&&Object.values(peer.connections).flat().forEach(c=>{if(c.open)peer.call(c.peer,stream);});}catch(e){say('Screen sharing was cancelled or blocked. Try again and choose a screen.');}};
+</script></body></html>
